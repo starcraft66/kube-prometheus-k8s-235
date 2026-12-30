@@ -8,14 +8,28 @@ local dashboards = [mixins.coredns, mixins.argocd, mixins.envoy, mixins.certMana
 local kp = function(domain)
   common(domain, { name: 'envoy', namespace: 'envoy-gateway' }, dashboards) +
   {
+    // Lets the blackbox exporter ping without extra capabilities
+    blackboxExporter+: {
+      deployment+: { spec+: { template+: { spec+: { securityContext+: {
+        sysctls: [{ name: 'net.ipv4.ping_group_range', value: '0 2147483647' }],
+      } } } } },
+    },
+
     values+:: {
       alertmanager+: { replicas: 1 },
       prometheus+: { replicas: 1 },
       prometheusAdapter+: { replicas: 1 },
       blackboxExporter+: {
         modules+: {
-          tcp_tls: { prober: 'tcp', tcp: { tls: true } },
-          smtp_banner: { prober: 'tcp', tcp: { query_response: [{ expect: '^220 ' }] } },
+          icmp: { prober: 'icmp', icmp: { preferred_ip_protocol: 'ip4' } },
+          tcp_tls: { prober: 'tcp', tcp: { tls: true, preferred_ip_protocol: 'ip4' } },
+          smtp_banner: {
+            prober: 'tcp',
+            tcp: {
+              preferred_ip_protocol: 'ip4',
+              query_response: [{ expect: '^220 ' }, { send: 'QUIT' }],
+            },
+          },
         },
       },
       grafana+: {

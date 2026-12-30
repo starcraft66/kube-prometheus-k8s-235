@@ -43,14 +43,13 @@ spec:
             cpu: 10m
             memory: 20Mi
         securityContext:
-          allowPrivilegeEscalation: false
           capabilities:
+            add:
+            - NET_RAW
             drop:
             - ALL
           readOnlyRootFilesystem: true
-          runAsGroup: 65534
-          runAsNonRoot: true
-          runAsUser: 65534
+          runAsNonRoot: false
         volumeMounts:
         - mountPath: /etc/blackbox_exporter/
           name: config
@@ -111,6 +110,10 @@ spec:
             type: RuntimeDefault
       nodeSelector:
         kubernetes.io/os: linux
+      securityContext:
+        sysctls:
+        - name: net.ipv4.ping_group_range
+          value: 0 2147483647
       serviceAccountName: blackbox-exporter
       volumes:
       - configMap:
